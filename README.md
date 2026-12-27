@@ -14,6 +14,8 @@ page in the style of Nerfies: plain HTML, CSS and JavaScript modules, with no bu
   variants, depth and normal renders, surface reconstruction, 2D image representation, the Hexel Edge app preview
   and the BibTeX entry.
 - `theory.html`, "Why Hexels? The theory, animated": eight short animations, each beside its explanation and math.
+- [Hexel Studio](https://honeycomb-surfels.github.io/studio/) fits a single image on the visitor's device.
+  [HXM Viewer](https://honeycomb-surfels.github.io/studio/#viewer) opens saved 2D models and exports PNGs.
 - `viewer.html`, "Explore Hexels in 3D": a WebGL2 viewer (`viewer/`) that renders trained Hexels live on the
   visitor's own GPU, and opens Hexels models from disk without uploading them.
 
@@ -31,6 +33,43 @@ custom dashed Tibet boundary. `static/js/visitor-map.js` places the artwork in t
 system. Clicking the map opens the provider's visitor statistics page. The separate "Enlarge map" control opens
 the same canvas in a local dialog, so the enlarged map retains the same borders and dots. The external provider
 controls the map displayed on its own statistics page.
+
+## Hexel Studio and HXM Viewer
+
+Drop a JPEG, PNG or WebP into Studio. The example starts on an early frame so you can see the shapes.
+Drag the divider, press play, or scrub the timeline. The two-second GIF shows the fit alone, once,
+at up to 448 pixels on the longest side. PNG and HXM always contain the final result.
+The browser composites transparency on white and scales images larger than 16 MP or 8192 pixels per edge.
+The size readout compares the packed HXM to the original input, including any rescaling. The automatic
+population targets at most 70% of the input size where practical, with up to 16,000 primitives.
+Tiny files and manual settings can yield a larger result.
+
+The Web Worker in `studio/worker.js` uses an interactive CPU fit. It initializes staggered Hexels,
+subdivides high-error regions, solves for color locally, and refines the geometry and appearance with
+sampled RGB gradients. Fitting uses finite supports. Final rendering uses the decoded parameters, a
+normalized top-ten blend and the reference tile conventions. The browser fit differs from the paper's
+CUDA optimizer and is intended for exploration. The paper's training and quality results apply to the
+[research implementation](https://github.com/honeycomb-surfels/hexels).
+
+The [mixed-bit codec](https://github.com/honeycomb-surfels/hexels/blob/main/scripts/image_compression_precision.py)
+uses `HXIMG004` with a 1024-byte header. Compact writes flat8 / balanced (102 bits per Hexel) and Detailed
+writes dense15 / mixed14 (202 bits per Hexel). The image file is a standalone **.hxm**. It holds the final
+parameters only. Open it in the viewer, drop it onto either tool, or use the repository's
+`python -m scripts.decode_image input.hxm output.png` in the Hexels CUDA environment.
+The viewer supports up to 100,000 primitives and checks dimensions, field data and tile counts.
+Its optional offline download packages the same viewer and decoder as a single HTML file. Open that
+file in a browser and select an HXM. Packaging reads the static assets from this site and includes no
+user data. No build step, backend or third-party request is required by either tool.
+
+Run `node --experimental-default-type=module --test studio/hxm.test.mjs` with Node 22 to check the codec,
+image fitter and example. For end-to-end checks, serve the site below, save each format, reopen the HXM
+online and offline, and compare the exported PNGs.
+
+The example and its derived HXM use
+[Wilfredor's CC0 honeybee photo](https://commons.wikimedia.org/wiki/File:Honeybee_on_a_yellow_composite_flower_in_the_Jardin_botanique_Roger-Van_den_Hende.jpg)
+from Wikimedia Commons at 1280 pixels. The vendored GIF encoder is
+[gifenc 1.0.3](https://github.com/mattdesl/gifenc) by Matt DesLauriers. See `studio/vendor/` for the
+encoder, codec and renderer license notices.
 
 ## Preview locally
 

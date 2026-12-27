@@ -23,7 +23,8 @@ const LINK_BUTTONS = [
 // The site's own pages and the BibTeX section, after the paper resources.
 const SITE_BUTTONS = [
   { label: "Theory", icon: "fas fa-shapes", href: "theory.html" },
-  { label: "Viewer", icon: "fas fa-cube", href: "viewer.html" },
+  { label: "3D Viewer", icon: "fas fa-cube", href: "viewer.html" },
+  { label: "Hexel Studio", icon: "fas fa-image", href: "studio/" },
   { label: "BibTeX", icon: "fas fa-quote-right", href: "#bibtex" },
 ];
 // The co-first authors trade places every AUTHOR_SWAP_EVERY_MS, in a crossfade of AUTHOR_SWAP_MS.

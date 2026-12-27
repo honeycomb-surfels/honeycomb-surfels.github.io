@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <title>Hexel Studio · Honeycomb Surfels</title>
+  <meta name="description" content="Reconstruct a photo with 2D Hexels, export the fit as a GIF and open compressed HXM files. All processing runs on your device.">
+  <link rel="icon" href="../static/images/favicon.svg">
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 19 6-6 3 3 4-5 4 4"/></symbol>
+    <symbol id="hex" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><path d="M12 2v20M9 5H4v14h5m6-14h5v14h-5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="move" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></symbol>
+    <symbol id="film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+  </svg>
+  <header>
+    <div class="bar wrap">
+      <a class="brand" href="../" aria-label="Honeycomb Surfels project page">
+        <img src="../static/images/logo.svg" alt="" width="37" height="41"><span>Honeycomb Surfels</span>
+      </a>
+      <nav aria-label="Image tools">
+        <a href="#studio"><svg><use href="#sliders"/></svg>Studio</a>
+        <a href="#viewer"><svg><use href="#hex"/></svg>HXM Viewer</a>
+      </nav>
+      <button id="explain" class="plain" aria-label="How it works"><svg><use href="#info"/></svg><span>How it works</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to run the image tools on this device.</noscript>
+    <section id="studio" aria-labelledby="studio-title">
+      <div class="intro">
+        <div>
+          <h1 id="studio-title">Hexel Studio</h1>
+          <p>Drop a photo anywhere to reconstruct it with Hexels and animate the fit.</p>
+        </div>
+        <button id="openPhoto" class="button dark"><svg><use href="#upload"/></svg>Open image</button>
+        <input id="photo" type="file" hidden accept="image/jpeg,image/png,image/webp,.hxm">
+      </div>
+      <div class="workspace">
+        <div>
+          <div id="player" class="card player">
+            <div class="stage">
+              <div id="pictureBox" class="picture">
+                <canvas id="reconstruction" aria-label="Hexel reconstruction"></canvas>
+                <img id="original" alt="Original image">
+                <span class="tag before">Original</span><span id="fitTag" class="tag after">Hexels</span>
+                <div id="divider"><span><svg><use href="#move"/></svg></span></div>
+                <input id="wipe" type="range" aria-label="Reveal original image" min="0" max="100" value="59">
+              </div>
+              <div id="progress" role="status">Loading example…</div>
+            </div>
+            <div class="transport">
+              <button id="playback" class="circle" aria-label="Play animation" title="Play animation" disabled><svg><use href="#play"/></svg></button>
+              <input id="timeline" class="range" type="range" min="1" max="40" value="1" disabled aria-label="Animation frame">
+              <output id="position" for="timeline">01 / 40</output>
+              <button id="compare" class="icon" aria-pressed="true" title="Compare with original" aria-label="Compare with original"><svg><use href="#split"/></svg></button>
+              <button id="expandPlayer" class="icon" title="Expand preview" aria-label="Expand preview"><svg><use href="#expand"/></svg></button>
+            </div>
+          </div>
+          <div class="fileline"><svg><use href="#picture"/></svg><span id="fileName">honeybee.jpg</span><span id="dimensions"></span><span id="fitTime"></span></div>
+        </div>
+        <aside class="card settings">
+          <div class="row"><h2><svg><use href="#sliders"/></svg>Fit settings</h2><button class="plain" id="reset"><svg><use href="#reset-icon"/></svg>Reset</button></div>
+          <fieldset id="options" disabled>
+            <legend>Color model</legend>
+            <div class="modes">
+              <label><input type="radio" name="profile" value="flat"><span><svg><use href="#hex"/></svg>Compact</span></label>
+              <label><input type="radio" name="profile" value="rich" checked><span><svg class="gradient"><use href="#hex"/></svg>Detailed</span></label>
+            </div>
+            <p id="profileDescription" class="muted">Color varies across each Hexel.</p>
+            <div class="row"><label for="count">Hexel count</label><output for="count" id="countLabel"></output></div>
+            <input id="count" class="range" aria-label="Number of Hexels" type="range" min="32" max="16000" value="3900">
+            <div class="row ends"><span>Smaller file</span><span>More detail</span></div>
+          </fieldset>
+          <div class="sizes">
+            <div class="row"><span>Original</span><span id="oldSize">—</span></div>
+            <div class="row"><strong>Hexel file</strong><span id="delta" hidden></span><strong id="newSize">—</strong></div>
+          </div>
+          <div class="exports">
+            <button class="button honey" id="hxm" disabled><svg><use href="#download"/></svg>Download .hxm</button>
+            <button class="button" id="gif" disabled><svg><use href="#film"/></svg>Save GIF</button>
+            <button class="button" id="png" disabled><svg><use href="#picture"/></svg>Save PNG</button>
+          </div>
+          <button class="plain" id="inspect" disabled>Open in HXM Viewer <svg><use href="#external"/></svg></button>
+        </aside>
+      </div>
+      <div class="notes">
+        <span><svg><use href="#lock"/></svg>Images stay on your device.</span>
+        <span>JPG · PNG · WebP</span>
+        <button id="example" class="plain" hidden>Load example</button>
+        <a id="credit" href="https://commons.wikimedia.org/wiki/File:Honeybee_on_a_yellow_composite_flower_in_the_Jardin_botanique_Roger-Van_den_Hende.jpg" target="_blank" rel="noopener">Example photo by Wilfredor · CC0</a>
+      </div>
+    </section>
+
+    <section id="viewer" aria-labelledby="viewer-title" hidden>
+      <div class="intro">
+        <div>
+          <h1 id="viewer-title">HXM Viewer</h1>
+          <p>Open a 2D Hexel file, inspect the reconstruction and save a PNG.</p>
+        </div>
+        <button id="openHxm" class="button dark"><svg><use href="#upload"/></svg>Open .hxm</button>
+        <input id="hxmFile" type="file" accept=".hxm" hidden>
+      </div>
+      <div id="viewerCard" class="card">
+        <div id="viewport">
+          <div id="prompt">
+            <svg class="large"><use href="#hex"/></svg>
+            <h2>Drop a .hxm file here</h2>
+            <p>or <button class="plain" id="browseHxm">browse your files</button></p>
+            <button id="openSample" class="button online">View example</button>
+          </div>
+          <canvas hidden id="decoded" aria-label="Decoded Hexel image"></canvas>
+        </div>
+        <div id="viewerTools" hidden>
+          <div><strong id="modelName"></strong><div id="modelInfo"></div></div>
+          <button class="button" id="zoom">Actual size</button>
+          <button class="button honey" id="saveDecoded"><svg><use href="#download"/></svg>Save PNG</button>
+        </div>
+      </div>
+      <div class="notes">
+        <span><svg><use href="#lock"/></svg>Files stay on your device.</span>
+        <button id="saveViewer" class="plain online" title="Save a standalone reader for use without an internet connection"><svg><use href="#download"/></svg>Download offline viewer (.html)</button>
+      </div>
+    </section>
+    <div id="notice" role="alert" hidden></div>
+  </main>
+  <div id="dropOverlay" hidden>Drop to open</div>
+  <dialog id="instructions">
+    <button aria-label="Close" class="icon close"><svg><use href="#x"/></svg></button>
+    <h2>How it works</h2>
+    <p>Each Hexel is a soft-edged hexagon with a position, size, angle and color. The browser starts with large Hexels, splits regions with more color error and adjusts the shapes and colors to fit your photo.</p>
+    <p>Drag the divider to compare. Press play to see the two-second fit, or scrub to a frame. <strong>Save GIF</strong> exports the full sequence. <strong>Save PNG</strong> exports the final reconstruction.</p>
+    <p><strong>Compact</strong> stores one color per Hexel. <strong>Detailed</strong> also stores color gradients and edge sharpness. Both use the paper’s mixed-bit .hxm format. Compression is lossy and small originals can grow.</p>
+    <p>Processing stays in your browser. Large inputs are scaled to at most 16 megapixels and 8,192 pixels per edge. Transparency is composited on white. This lightweight fit uses a different optimizer from the paper’s CUDA experiments.</p>
+    <p>Open a saved file in <a href="#viewer">HXM Viewer</a>. Download the viewer there to open files offline in your browser.</p>
+    <a href="../#images2d">Read about 2D Hexels ↗</a>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
