@@ -7,7 +7,7 @@
   <title>Hexel Studio · Honeycomb Surfels</title>
   <meta name="description" content="Replace pixels with Hexels, compare JPEG and HXM compression, animate the fit and open HXM files. All processing runs on your device.">
   <link rel="icon" href="../static/images/favicon.svg">
-  <link rel="stylesheet" href="studio.css?v=2">
+  <link rel="stylesheet" href="studio.css?v=3">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -72,13 +72,20 @@
               <button id="expandPlayer" class="icon" title="Expand preview" aria-label="Expand preview"><svg><use href="#expand"/></svg></button>
             </div>
           </div>
-          <div class="fileline"><svg><use href="#picture"/></svg><span id="fileName">honeybee.jpg</span><span id="dimensions"></span><span id="fitTime"></span></div>
+          <div class="fileline"><svg><use href="#picture"/></svg><span id="fileName">honeybee.jpg</span><span id="dimensions"></span><span id="fitTime"></span><button class="plain" id="stopFit" hidden>Use Quick</button></div>
+          <p id="engineNote" class="muted" role="status" hidden></p>
         </div>
         <aside class="card settings">
           <div class="row"><h2><svg><use href="#sliders"/></svg>Fit settings</h2><button class="plain" id="reset"><svg><use href="#reset-icon"/></svg>Reset</button></div>
           <fieldset id="options" disabled>
-            <legend>Color model</legend>
-            <div class="modes">
+            <label class="row engineRow" for="engine">Browser fit
+              <select id="engine">
+                <option value="gpu">Refined · WebGPU</option>
+                <option value="quick">Quick · CPU</option>
+              </select>
+            </label>
+            <div id="colorLabel">Color model</div>
+            <div class="modes" role="group" aria-labelledby="colorLabel">
               <label><input type="radio" name="profile" value="flat"><span><svg><use href="#hex"/></svg>Compact</span></label>
               <label><input type="radio" name="profile" value="rich" checked><span><svg class="gradient"><use href="#hex"/></svg>Detailed</span></label>
             </div>
@@ -86,6 +93,10 @@
             <div class="row"><label for="count">Hexel count</label><output for="count" id="countLabel"></output></div>
             <input id="count" class="range" aria-label="Number of Hexels" type="range" min="32" max="16000" value="3900">
             <div class="row ends"><span>Smaller file</span><span>More detail</span></div>
+            <div id="researchPanel" hidden>
+              <button id="researchFit" type="button" class="button">Run Research Quality · CUDA</button>
+              <p class="muted" id="researchNote">Sends this image to your private GPU server for a 5,100-step fit. This can take several minutes.</p>
+            </div>
           </fieldset>
           <div class="sizes">
             <div class="row"><span>Original</span><span id="oldSize">—</span></div>
@@ -160,7 +171,7 @@
         </div>
       </section>
       <div class="notes">
-        <span><svg><use href="#lock"/></svg>Images stay on your device.</span>
+        <span><svg><use href="#lock"/></svg><span id="privacy">Images stay on your device.</span></span>
         <span>JPG · PNG · WebP</span>
         <button id="example" class="plain" hidden>Load example</button>
         <a id="credit" href="https://commons.wikimedia.org/wiki/File:Honeybee_on_a_yellow_composite_flower_in_the_Jardin_botanique_Roger-Van_den_Hende.jpg" target="_blank" rel="noopener">Example photo by Wilfredor · CC0</a>
@@ -207,10 +218,12 @@
     <p>Drag the divider to compare. Press play to see the two-second fit, or scrub to a frame. <strong>Save GIF</strong> exports the full sequence. <strong>Save PNG</strong> exports the final reconstruction.</p>
     <p><strong>Compact</strong> stores one color per Hexel. <strong>Detailed</strong> also stores color gradients and edge sharpness. Both use the paper’s mixed-bit .hxm format. Compression is lossy and small originals can grow.</p>
     <p>Studio starts with 10,000 Hexels at 2048 × 2048 and scales this count by the image area ratio raised to the power 0.75. It limits the count to 16,000 and aims to fit within 70% of the input bytes. Use the slider to override the count or Reset to restore automatic settings.</p>
-    <p>Processing stays in your browser. Large inputs are scaled to at most 16 megapixels and 8,192 pixels per edge. Transparency is composited on white. This lightweight fit uses a different optimizer from the paper’s CUDA experiments.</p>
+    <p><strong>Refined</strong> uses WebGPU to start with twice the requested count, optimize on the original pixel grid and prune to the final count over 360 updates. <strong>Quick</strong> runs 15 updates on a smaller grid using the CPU. Both work on your device. The JPEG comparison uses the final saved reconstruction.</p>
+    <p>Large inputs are scaled to at most 16 megapixels and 8,192 pixels per edge. Transparency is composited on white.</p>
+    <p>For the paper’s 5,100-step fit, <a href="https://github.com/honeycomb-surfels/honeycomb-surfels.github.io#research-quality-with-cuda" target="_blank" rel="noopener">run Research Quality on a private CUDA machine</a>. Only the private launcher can send pixels to that GPU, and only when you request a research fit.</p>
     <p>Open a saved file in <a href="#viewer">HXM Viewer</a>. Download the viewer there to open files offline in your browser.</p>
     <a href="../#images2d">Read about 2D Hexels ↗</a>
   </dialog>
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

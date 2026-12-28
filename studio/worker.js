@@ -1,7 +1,7 @@
 import {decode, encode, render, byteSize} from './hxm.js';
 import {targetCount} from './budget.js';
 import {comparison} from './jpeg.js';
-import {fit} from './fit.js';
+import {fit} from './fit.js?v=3';
 
 const FRAME_COUNT = 40;
 const fitSize = (w, h, factor) => [Math.max(1, Math.round(w*factor)), Math.max(1, Math.round(h*factor))];
@@ -19,7 +19,7 @@ function sample(bitmap, width, height) {
 
 let compare;
 
-async function run({file, rich = false, count}) {
+async function run({file, rich = false, count, engine='quick'}) {
   const start = performance.now();
   let bitmap;
   try {
@@ -29,22 +29,41 @@ async function run({file, rich = false, count}) {
   }
   const w = bitmap.width, h = bitmap.height;
   const [width,height] = fitSize(w,h,Math.min(1,8192/Math.max(w,h),Math.sqrt(16760000/(w*h))));
-  const source = sample(bitmap,...shrink(width,height,1280));
-  const maxCount = Math.min(16000, Math.max(1,Math.floor(source.width*source.height/4)));
+  const [sw,sh] = shrink(width,height,1280);
+  const maxCount = Math.min(16000, Math.max(1,Math.floor(sw*sh/4)));
   count = Math.min(maxCount, count || targetCount(width,height,rich,file.size,maxCount));
   const frameSize = shrink(width,height,448);
-  const target = sample(bitmap,...fitSize(source.width,source.height,
-    Math.min(1,Math.sqrt(Math.min(320000,Math.max(48000,count*54))/(source.width*source.height)))));
-  bitmap.close();
   postMessage({type:'start',width,height,w,h,count,rich,maxCount,frameSize,frameCount:FRAME_COUNT,
     bytes:byteSize(count,rich)});
   function sendFrame(pixels, n) {
     postMessage({type:'frame',pixels,n}, [pixels.buffer]);
   }
-  const model = fit({width,height,count,rich},source,target,frameSize,sendFrame);
-  const packed = encode(model);
+  const params = {width,height,count,rich};
+  const progress = (step,steps)=>postMessage({type:'progress',step,steps});
+  let packed;
+  try {
+    if (engine==='gpu') {
+      const {gpuFit} = await import('./webgpu.js');
+      const model = await gpuFit(params,sample(bitmap,width,height),frameSize,sendFrame,progress);
+      packed = encode(model);
+    } else if (engine==='cuda') {
+      const {researchFit} = await import('./research.js');
+      packed = await researchFit(params,sample(bitmap,width,height).pixels,frameSize,sendFrame,progress);
+    } else {
+      const source = sample(bitmap,sw,sh);
+      const target = sample(bitmap,...fitSize(sw,sh,
+        Math.min(1,Math.sqrt(Math.min(320000,Math.max(48000,count*54))/(sw*sh)))));
+      packed = encode(fit(params,source,target,frameSize,sendFrame));
+    }
+  } finally {
+    bitmap.close();
+  }
   const fitted = performance.now();
-  const pixels = render(decode(packed));
+  const decoded = decode(packed);
+  if (decoded.count!==count || decoded.width!==width || decoded.height!==height || decoded.rich!==rich) {
+    throw Error('Unexpected dimensions or profile in the fitted file.');
+  }
+  const pixels = render(decoded);
   const canvas = new OffscreenCanvas(width,height);
   canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
   sendFrame(sample(canvas,...frameSize).pixels,count);
@@ -83,7 +102,8 @@ self.onmessage = async ({data}) => {
     else if (data.type === 'crop') postMessage(compare.crop(data));
     else await run(data);
   } catch (err) {
-    const type = ['jpeg','crop'].includes(data.type) ? 'comparisonError' : 'error';
+    const type = ['jpeg','crop'].includes(data.type) ? 'comparisonError'
+      : data.engine==='gpu' ? 'fallback' : 'error';
     postMessage({type,message:err.message || 'Unable to process this file.'});
   }
 };

@@ -10,6 +10,15 @@ const ctx = canvas.getContext('2d');
 const original = $('original');
 const timeline = $('timeline');
 const count = $('count');
+const engine = $('engine');
+const localCUDA = location.hostname==='127.0.0.1' && document.querySelector('meta[name=local-cuda]');
+const engineNames = {gpu:'WebGPU',quick:'CPU',cuda:'CUDA'};
+if (!navigator.gpu) engine.querySelector('[value=gpu]').disabled = true;
+if (!navigator.gpu || matchMedia('(pointer: coarse)').matches) engine.value = 'quick';
+if (localCUDA) {
+  $('researchPanel').hidden = false;
+  $('privacy').textContent = 'Only Research Quality sends pixels to your GPU server.';
+}
 const profile = () => document.querySelector('input[name=profile]:checked').value === 'rich';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let photo, isSample = false, started = false, request = 0;
@@ -113,6 +122,8 @@ function failure(message) {
   worker?.terminate();
   $('player').classList.remove('busy');
   $('progress').hidden = true;
+  $('stopFit').hidden = true;
+  $('options').disabled = !meta;
   $('example').hidden = false;
   if (result) {
     $('gif').lastChild.textContent = 'Save GIF';
@@ -126,7 +137,7 @@ function failure(message) {
   notice(message);
 }
 
-function run(file, sample, n) {
+function run(file, sample, n, method=engine.value) {
   stop();
   const start = performance.now();
   worker?.terminate();
@@ -145,9 +156,12 @@ function run(file, sample, n) {
   }
   isSample = sample;
   enabled(false);
+  meta = null;
+  $('engineNote').hidden = true;
+  $('stopFit').hidden = method==='quick';
   $('options').disabled = true;
   $('progress').hidden = false;
-  $('progress').textContent = 'Fitting image…';
+  $('progress').textContent = method==='cuda' ? 'Starting CUDA…' : 'Fitting image…';
   $('fileName').textContent = file.name;
   $('oldSize').textContent = size(file.size);
   $('fitTime').textContent = '';
@@ -157,10 +171,21 @@ function run(file, sample, n) {
   $('openPattern').hidden = file === chart;
   $('player').classList.add('busy');
   $('gif').lastChild.textContent = 'Save GIF';
-  worker = new Worker('worker.js?v=2',{type:'module'});
-  worker.onerror = () => failure('The image worker could not start. Try a recent browser or a smaller file.');
+  worker = new Worker('worker.js?v=3',{type:'module'});
+  function fallback() {
+    engine.value = 'quick';
+    run(file,sample,n);
+    $('engineNote').hidden = false;
+    $('engineNote').textContent = 'WebGPU was unavailable for this fit. Using Quick on the CPU.';
+  }
+  worker.onerror = ({target}) => {
+    if (target !== worker) return;
+    if (method==='gpu' && !result) return fallback();
+    failure('The image worker could not start. Try a recent browser or a smaller file.');
+  };
   worker.onmessage = ({data, target}) => {
     if (target !== worker) return;
+    if (data.type === 'fallback') return fallback();
     if (data.type === 'error') return failure(data.message);
     if (data.type === 'start') {
       meta = data;
@@ -171,18 +196,29 @@ function run(file, sample, n) {
       count.min = Math.min(32,maxCount);
       count.value = data.count;
       timeline.max = data.frameCount;
+      if (localCUDA) {
+        const ok = Math.min(width,height)>=64 && Math.max(width,height)<=4096 && width*height<=4194304;
+        $('researchFit').disabled = !ok;
+        $('researchNote').textContent = ok
+          ? 'Sends this image to your private GPU server for a 5,100-step fit. This can take several minutes.'
+          : 'CUDA fits need 64–4,096 pixels per side and at most 4,194,304 pixels in total.';
+      }
       showSize();
     } else if (data.type === 'frame') {
       frames.push(data.pixels);
       if (!reducedMotion.matches || frames.length === 1) frame(frames.length-1);
       $('progress').textContent = 'Fitting ' + format(data.n) + ' Hexels…';
+    } else if (data.type === 'progress') {
+      $('progress').textContent = engineNames[method]+' · Step '+format(data.step)+' / '+format(data.steps);
+      if (method==='cuda' && data.step===500) $('progress').textContent = 'CUDA · Preparing pruning…';
     } else if (data.type === 'ready') {
       result = data;
       lastFrame = null;
       sampleFrame = sample && !n;
       frame(sampleFrame ? 2 : frames.length-1);
       $('player').classList.remove('busy');
-      $('fitTime').textContent = 'Fit in '+((performance.now()-start)/1000).toFixed(2)+' s';
+      $('fitTime').textContent = engineNames[method]+' · '+((performance.now()-start)/1000).toFixed(2)+' s';
+      $('stopFit').hidden = true;
       $('progress').hidden = true;
       $('options').disabled = false;
       $('newSize').textContent = size(result.packed.byteLength);
@@ -195,12 +231,18 @@ function run(file, sample, n) {
       download(basename()+'.gif',gif);
     } else showComparison(data);
   };
-  worker.postMessage({file, rich:profile(), count:n});
+  worker.postMessage({file, rich:profile(), count:n, engine:method});
 }
 function refresh() {
   if (photo) run(photo,isSample,Number(count.value));
 }
 document.querySelectorAll('input[name=profile]').forEach(el => { el.onchange = refresh; });
+engine.onchange = refresh;
+$('stopFit').onclick = () => {
+  engine.value = 'quick';
+  run(photo,isSample,meta?.count);
+};
+if (localCUDA) $('researchFit').onclick = () => run(photo,isSample,Number(count.value),'cuda');
 count.oninput = showSize;
 count.onchange = refresh;
 $('reset').onclick = () => {
@@ -288,6 +330,6 @@ function route() {
 }
 $('explain').onclick = () => $('instructions').showModal();
 $('instructions').querySelector('.close').onclick = () => $('instructions').close();
-$('instructions').querySelector('a').onclick = () => $('instructions').close();
+$('instructions').querySelector('a[href="#viewer"]').onclick = () => $('instructions').close();
 window.addEventListener('hashchange',() => { notice(); route(); });
 route();

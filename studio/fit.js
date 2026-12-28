@@ -208,16 +208,26 @@ function preview(model, count, frame, scale) {
   return pixels;
 }
 
-export function fit(model, image, target, frameSize, onFrame) {
+export function initialize(model, image, frameSize, onFrame, steps) {
   model.data = new Float32Array(model.count*S);
   const population = seed(model,image);
   const frame = grid(...frameSize);
-  for (let i = 0; i < 30; i++) {
-    const t = Math.max(0,(i-7)/22);
+  const intro = Math.floor(steps/4);
+  for (let i = 0; i < steps; i++) {
+    const t = Math.max(0,(i-intro)/(steps-1-intro));
     const n = population.grow(Math.round(population.size*(model.count/population.size)**t));
-    const scale = Math.min(1, 0.34+0.66*i/7);
+    const scale = Math.min(1, 0.34+0.66*i/intro);
     onFrame(preview(model,n,frame,scale),n);
   }
+  return frame;
+}
+
+export function snapshot(model,frame) {
+  return preview(model,model.count,frame,1);
+}
+
+export function fit(model, image, target, frameSize, onFrame) {
+  const frame = initialize(model,image,frameSize,onFrame,30);
   const train = grid(target.width,target.height);
   const sum = train.sum;
   train.residual = new Float32Array(sum.length);

@@ -61,11 +61,20 @@ PSNR as well. Higher PSNR means lower mean squared RGB error. It cannot predict 
 Use the thumbnail or arrow keys to examine other locations. For a source without prior JPEG
 compression, try the built-in PNG chart with lines, curves and gradients.
 
-The Web Worker in `studio/worker.js` uses an interactive CPU fit. It initializes staggered Hexels,
-subdivides high-error regions, solves for color locally, and refines the geometry and appearance with
-sampled RGB gradients. Fitting uses finite supports. Final rendering uses the decoded parameters, a
-normalized top-ten blend and the reference tile conventions. The browser fit differs from the paper's
-CUDA optimizer and is intended for exploration. The paper's training and quality results apply to the
+**Browser fit** controls optimization independently of Compact and Detailed. Both browser engines
+split high-error regions of a staggered grid and solve for local color. They run inside a worker.
+
+- **Refined** uses WebGPU on supported desktops. It initializes at up to twice the target count.
+  Each of 360 Adam updates uses an interleaved sample of the original pixel grid. The stride
+  decreases during training. The last 36 updates use every pixel through 2048² and cycle across
+  subsets for larger images. Ten rounds of pruning use the estimated change in squared error
+  after removing each Hexel, preserving the survivors' Adam moments. The training blend uses
+  finite support and a robust RGB loss followed by a more quadratic loss.
+- **Quick** uses 15 CPU updates on a reduced grid. It is the default on touch-first devices
+  and the fallback if hardware WebGPU is unavailable. Use Quick to interrupt a long fit.
+
+The last frame, exported PNG and JPEG comparison use the decoded HXM, the normalized top-ten
+blend and the reference tile conventions. Both browser optimizers differ from the paper's
 [research implementation](https://github.com/honeycomb-surfels/hexels).
 
 The [mixed-bit codec](https://github.com/honeycomb-surfels/hexels/blob/main/scripts/image_compression_precision.py)
@@ -88,6 +97,32 @@ The example and its derived HXM use
 from Wikimedia Commons at 1280 pixels. The vendored GIF encoder is
 [gifenc 1.0.3](https://github.com/mattdesl/gifenc) by Matt DesLauriers. See `studio/vendor/` for the
 encoder, codec and renderer license notices.
+
+## Research Quality with CUDA
+
+For a private session on an NVIDIA GPU, install the [Hexels research code and dependencies](https://github.com/honeycomb-surfels/hexels#setup)
+including Image-GS, the CUDA kernel and fused SSIM. Activate that environment, make sure
+`ninja` and `nvcc` are on PATH, then run this from the website checkout on the GPU machine.
+
+```bash
+python _cuda/serve.py --hexels /path/to/hexels
+```
+
+Open <http://127.0.0.1:8970/studio/>. For a remote GPU, forward the same port from that machine
+over SSH. Use the loopback address above in the browser. The server accepts one fit at a time.
+Keep it private. It has no multi-user authentication or public job queue.
+
+Click **Run Research Quality · CUDA** to send just the current composite pixels, dimensions,
+count and profile to the launcher. Opening a photo or adjusting a control still runs locally
+in the browser. The private fit accepts 64–4096 pixels per side up to 4,194,304 pixels total.
+It uses the paper's 5,100-step quantization-aware L1 + SSIM training loop, 50 scheduled pruning
+events, and mixed-bit export. For the paper setting use a 2048² image and 10,000 final Hexels.
+The first fit may pause at step 500 while PyTorch builds the pruning extension. Progress and
+39 optimization frames stream back to the browser, which decodes the final frame from the HXM.
+Temporary input and training files are removed at the end of the request. Stop the launcher
+with Ctrl+C. GitHub Pages runs neither this server nor any upload endpoint.
+
+Run `python -B -m unittest discover -s _cuda` for launcher checks without a GPU.
 
 ## Preview locally
 

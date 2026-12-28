@@ -91,7 +91,13 @@ body:has(.expanded) { overflow:hidden }
 #fileName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; max-width:52%; color:#4c4b46; font-weight:550; margin-right:3px }
 #dimensions, #fitTime { white-space:nowrap }
 #fitTime { margin-left:auto }
-.settings { padding:25px; display:flex; flex-direction:column; gap:22px }
+.settings { padding:22px 25px; display:flex; flex-direction:column; gap:16px }
+.engineRow { margin-bottom:14px }
+#engine { font:inherit; font-size:13px; border-radius:9px; padding:8px 10px; background:var(--paper); border:1px solid var(--border); cursor:pointer; color:var(--ink) }
+#stopFit { margin-left:auto; text-decoration:underline; white-space:nowrap; font-size:inherit }
+#engineNote { margin:8px 4px }
+#researchFit { width:100%; margin:15px 0 6px }
+#researchPanel p { font-size:12px }
 h2 { font-size:19px; letter-spacing:-.55px; line-height:1.3; font-weight:650 }
 h2 svg { width:20px; height:20px }
 #reset { font-size:13px }
@@ -106,7 +112,7 @@ fieldset { border:none; min-width:0; font-weight:560; font-size:14px }
 .modes svg { width:16px; height:16px; fill:currentColor; stroke-width:1 }
 .modes .gradient { mask-image:linear-gradient(40deg,transparent 5%,black 82%) }
 .muted,.ends { font-size:13px; color:var(--muted); font-weight:400 }
-#profileDescription { margin-bottom:21px }
+#profileDescription { margin-bottom:15px }
 #countLabel { background:#f5f4ef; border-radius:6px; font:13px var(--mono); padding:5px 9px }
 #count { margin-top:6px; display:block }
 .ends { font-size:12px }
