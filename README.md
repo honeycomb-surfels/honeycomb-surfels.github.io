@@ -40,9 +40,26 @@ Drop a JPEG, PNG or WebP into Studio. The example starts on an early frame so yo
 Drag the divider, press play, or scrub the timeline. The two-second GIF shows the fit alone, once,
 at up to 448 pixels on the longest side. PNG and HXM always contain the final result.
 The browser composites transparency on white and scales images larger than 16 MP or 8192 pixels per edge.
-The size readout compares the packed HXM to the original input, including any rescaling. The automatic
-population targets at most 70% of the input size where practical, with up to 16,000 primitives.
-Tiny files and manual settings can yield a larger result.
+The size readout compares the packed HXM to the original input, including any rescaling.
+
+For each new image, the automatic count starts at `round(10000 × (width × height / 2048²)^0.75)`
+using the output dimensions. This gives 1,250 Hexels at 512², 3,536 at 1024² and 10,000 at 2048².
+Studio caps the count at 16,000 and reduces it where possible to fit 70% of the input bytes,
+including the HXM header and padding. It keeps at least 64 Hexels unless the fitting grid is too small.
+Changing mode keeps the current count for a direct comparison. The slider overrides the automatic
+count and Reset restores the Detailed preset and automatic count. Small files and manual settings can grow.
+
+**JPEG vs. Hexels** searches the browser's integer JPEG quality settings for a file close to the
+actual HXM size. The byte counts can differ, particularly at the ends of the quality range. Both
+decoders are compared to the same input at the output dimensions. The JPEG slider re-encodes the
+image and repeats the scan. Save JPEG downloads the exact file used for that comparison.
+
+The scan compares the input and JPEG alone. It looks for jumps along 8-pixel block boundaries,
+axis-aligned steps on previously diagonal edges and regions with high RGB error. These are
+candidate artifacts. Suggested crops are biased toward JPEG errors, so check the full-image
+PSNR as well. Higher PSNR means lower mean squared RGB error. It cannot predict visual preference.
+Use the thumbnail or arrow keys to examine other locations. For a source without prior JPEG
+compression, try the built-in PNG chart with lines, curves and gradients.
 
 The Web Worker in `studio/worker.js` uses an interactive CPU fit. It initializes staggered Hexels,
 subdivides high-error regions, solves for color locally, and refines the geometry and appearance with
@@ -61,9 +78,10 @@ Its optional offline download packages the same viewer and decoder as a single H
 file in a browser and select an HXM. Packaging reads the static assets from this site and includes no
 user data. No build step, backend or third-party request is required by either tool.
 
-Run `node --experimental-default-type=module --test studio/hxm.test.mjs` with Node 22 to check the codec,
-image fitter and example. For end-to-end checks, serve the site below, save each format, reopen the HXM
-online and offline, and compare the exported PNGs.
+Run `node --experimental-default-type=module --test studio/*.test.mjs` with Node 22 to check the codec,
+image fitter, example, count limits and JPEG analysis. For end-to-end checks, serve the site below,
+compare the photo and test chart, change JPEG quality, and verify that the saved JPEG matches the
+displayed byte count. Reopen the HXM online and offline and compare the exported PNGs.
 
 The example and its derived HXM use
 [Wilfredor's CC0 honeybee photo](https://commons.wikimedia.org/wiki/File:Honeybee_on_a_yellow_composite_flower_in_the_Jardin_botanique_Roger-Van_den_Hende.jpg)

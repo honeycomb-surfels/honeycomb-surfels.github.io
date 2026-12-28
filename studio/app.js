@@ -1,6 +1,8 @@
 import {$,size,format,notice,download,savePNG,fileInput,installDrop} from './common.js';
 import {openHxm} from './viewer.js';
 import {byteSize} from './hxm.js';
+import {clearComparison, startComparison, showComparison} from './comparison.js';
+import {testPattern} from './pattern.js';
 import './offline.js';
 
 const canvas = $('reconstruction');
@@ -128,6 +130,7 @@ function run(file, sample, n) {
   stop();
   const start = performance.now();
   worker?.terminate();
+  clearComparison();
   result?.output.close();
   result = gif = lastFrame = null;
   frames = [];
@@ -151,11 +154,13 @@ function run(file, sample, n) {
   $('dimensions').textContent = '';
   $('example').hidden = sample;
   $('credit').hidden = !sample;
+  $('openPattern').hidden = file === chart;
   $('player').classList.add('busy');
   $('gif').lastChild.textContent = 'Save GIF';
-  worker = new Worker('worker.js',{type:'module'});
+  worker = new Worker('worker.js?v=2',{type:'module'});
   worker.onerror = () => failure('The image worker could not start. Try a recent browser or a smaller file.');
-  worker.onmessage = ({data}) => {
+  worker.onmessage = ({data, target}) => {
+    if (target !== worker) return;
     if (data.type === 'error') return failure(data.message);
     if (data.type === 'start') {
       meta = data;
@@ -182,12 +187,13 @@ function run(file, sample, n) {
       $('options').disabled = false;
       $('newSize').textContent = size(result.packed.byteLength);
       enabled(true);
+      startComparison(worker, file, meta, result.packed.byteLength);
     } else if (data.type === 'gif') {
       gif = new Blob([data.bytes],{type:'image/gif'});
       $('gif').lastChild.textContent = 'Save GIF';
       $('gif').disabled = false;
       download(basename()+'.gif',gif);
-    }
+    } else showComparison(data);
   };
   worker.postMessage({file, rich:profile(), count:n});
 }
@@ -253,7 +259,17 @@ function openFile(file) {
 }
 fileInput('openPhoto','photo',openFile);
 installDrop(openFile);
-$('example').onclick = example;
+$('example').onclick = () => { window.scrollTo(0,0); example(); };
+let chart;
+$('openPattern').onclick = async () => {
+  const id = ++request;
+  try {
+    chart ??= await testPattern();
+    if (id === request) openFile(chart);
+  } catch (error) {
+    if (id === request) notice(error.message);
+  }
+};
 
 function route() {
   const viewer = location.hash === '#viewer';

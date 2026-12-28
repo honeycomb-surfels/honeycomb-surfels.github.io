@@ -1,4 +1,6 @@
 import {decode, encode, render, byteSize} from './hxm.js';
+import {targetCount} from './budget.js';
+import {comparison} from './jpeg.js';
 import {fit} from './fit.js';
 
 const FRAME_COUNT = 40;
@@ -15,13 +17,7 @@ function sample(bitmap, width, height) {
   return {width, height, pixels: ctx.getImageData(0,0,width,height).data};
 }
 
-function targetCount(width, height, rich, size, maxCount) {
-  // Aim below 70% of source bytes, including the header. The cap keeps
-  // fitting interactive. Tiny or already-optimized inputs can still grow.
-  const budget = Math.floor((0.7*size-1024)*8/(rich ? 202 : 102));
-  const count = Math.max(64, Math.min(Math.round(width*height/115),budget));
-  return Math.min(maxCount,count);
-}
+let compare;
 
 async function run({file, rich = false, count}) {
   const start = performance.now();
@@ -53,6 +49,7 @@ async function run({file, rich = false, count}) {
   canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
   sendFrame(sample(canvas,...frameSize).pixels,count);
   const output = canvas.transferToImageBitmap();
+  compare = comparison(file,width,height,pixels,packed.length);
   postMessage({type:'ready',packed,output,fitMs:fitted-start,ms:performance.now()-start},
     [packed.buffer,output]);
 }
@@ -82,8 +79,11 @@ async function makeGIF({frames, width, height}) {
 self.onmessage = async ({data}) => {
   try {
     if (data.type === 'gif') await makeGIF(data);
+    else if (data.type === 'jpeg') postMessage(await compare.analyze(data.quality));
+    else if (data.type === 'crop') postMessage(compare.crop(data));
     else await run(data);
   } catch (err) {
-    postMessage({type:'error',message:err.message || 'Unable to process this file.'});
+    const type = ['jpeg','crop'].includes(data.type) ? 'comparisonError' : 'error';
+    postMessage({type,message:err.message || 'Unable to process this file.'});
   }
 };

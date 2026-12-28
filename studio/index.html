@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f6">
   <title>Hexel Studio · Honeycomb Surfels</title>
-  <meta name="description" content="Reconstruct a photo with 2D Hexels, export the fit as a GIF and open compressed HXM files. All processing runs on your device.">
+  <meta name="description" content="Replace pixels with Hexels, compare JPEG and HXM compression, animate the fit and open HXM files. All processing runs on your device.">
   <link rel="icon" href="../static/images/favicon.svg">
-  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="studio.css?v=2">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -46,7 +46,7 @@
       <div class="intro">
         <div>
           <h1 id="studio-title">Hexel Studio</h1>
-          <p>Drop a photo anywhere to reconstruct it with Hexels and animate the fit.</p>
+          <p>Drop a photo to replace pixels with Hexels. Animate the fit and compare compression with JPEG.</p>
         </div>
         <button id="openPhoto" class="button dark"><svg><use href="#upload"/></svg>Open image</button>
         <input id="photo" type="file" hidden accept="image/jpeg,image/png,image/webp,.hxm">
@@ -90,6 +90,7 @@
           <div class="sizes">
             <div class="row"><span>Original</span><span id="oldSize">—</span></div>
             <div class="row"><strong>Hexel file</strong><span id="delta" hidden></span><strong id="newSize">—</strong></div>
+            <button class="row" id="jumpComparison" type="button"><span>Compare JPEG ↓</span><span id="jpegSize">—</span></button>
           </div>
           <div class="exports">
             <button class="button honey" id="hxm" disabled><svg><use href="#download"/></svg>Download .hxm</button>
@@ -99,6 +100,65 @@
           <button class="plain" id="inspect" disabled>Open in HXM Viewer <svg><use href="#external"/></svg></button>
         </aside>
       </div>
+      <section id="comparison" class="card" aria-labelledby="comparisonTitle">
+        <div class="row">
+          <h2 id="comparisonTitle" tabindex="-1"><svg><use href="#split"/></svg>JPEG vs. Hexels</h2>
+          <button id="saveJPEG" class="button" disabled><svg><use href="#download"/></svg>Save JPEG</button>
+        </div>
+        <p class="muted" id="compareStatus" role="status">Waiting for the final fit…</p>
+        <div id="comparisonBody" hidden>
+          <div class="qualityRow">
+            <label for="quality">JPEG quality</label>
+            <input class="range" type="range" min="1" max="100" value="75" id="quality">
+            <output for="quality" id="qualityLabel">75</output>
+            <button id="matchSize" class="button" type="button">Match size</button>
+          </div>
+          <div class="triptych">
+            <figure>
+              <figcaption>Input <span id="inputBytes"></span></figcaption>
+              <canvas id="inputCrop" aria-label="Input crop"></canvas>
+            </figure>
+            <figure>
+              <figcaption>JPEG <span id="jpegBytes"></span></figcaption>
+              <canvas id="jpegCrop" aria-label="Decoded JPEG crop"></canvas>
+            </figure>
+            <figure>
+              <figcaption>Hexels <span id="hexelBytes"></span></figcaption>
+              <canvas id="hexelCrop" aria-label="Decoded HXM crop"></canvas>
+            </figure>
+          </div>
+          <div class="scoreGrid">
+            <span>Full image PSNR</span><span id="jpegFull"></span><span id="hexelFull"></span>
+            <span>Crop PSNR</span><span id="jpegLocal"></span><span id="hexelLocal"></span>
+          </div>
+          <div class="regionRow">
+            <div id="mapBox"><canvas id="locator" tabindex="0" aria-label="Pick a crop by clicking or using the arrow keys"></canvas></div>
+            <div class="regionTitle">
+              <strong id="regionLabel" aria-live="polite"></strong>
+              <span class="muted">Pick a point on the thumbnail to explore.</span>
+            </div>
+            <div id="regionButtons">
+              <button id="previousRegion" class="icon" aria-label="Previous suggested crop">‹</button>
+              <span id="regionIndex"></span>
+              <button id="nextRegion" class="icon" aria-label="Next suggested crop">›</button>
+            </div>
+            <div class="zoomButtons">
+              <button id="zoomOut" class="icon" aria-label="Zoom out">−</button>
+              <span id="cropDimensions"></span>
+              <button id="zoomIn" class="icon" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="compareHelp">
+            <details class="muted">
+              <summary>How to read this comparison</summary>
+              <p>Studio re-encodes the input at the final image dimensions. It tries JPEG quality settings to get close to the HXM byte count. Drag the slider to try another quality. The input size refers to the file you opened.</p>
+              <p>Suggested crops highlight possible new block boundaries, stepped edges or high pixel error in the JPEG. Only the input and JPEG determine the selection. The crops are magnified without smoothing and may not represent the whole image.</p>
+              <p>Higher PSNR means lower average squared RGB error relative to the input. It does not always mean better perceived quality. If your input is a JPEG, this test measures the effect of compressing it again.</p>
+            </details>
+            <button class="plain" id="openPattern" type="button">Try a PNG test chart</button>
+          </div>
+        </div>
+      </section>
       <div class="notes">
         <span><svg><use href="#lock"/></svg>Images stay on your device.</span>
         <span>JPG · PNG · WebP</span>
@@ -146,10 +206,11 @@
     <p>Each Hexel is a soft-edged hexagon with a position, size, angle and color. The browser starts with large Hexels, splits regions with more color error and adjusts the shapes and colors to fit your photo.</p>
     <p>Drag the divider to compare. Press play to see the two-second fit, or scrub to a frame. <strong>Save GIF</strong> exports the full sequence. <strong>Save PNG</strong> exports the final reconstruction.</p>
     <p><strong>Compact</strong> stores one color per Hexel. <strong>Detailed</strong> also stores color gradients and edge sharpness. Both use the paper’s mixed-bit .hxm format. Compression is lossy and small originals can grow.</p>
+    <p>Studio starts with 10,000 Hexels at 2048 × 2048 and scales this count by the image area ratio raised to the power 0.75. It limits the count to 16,000 and aims to fit within 70% of the input bytes. Use the slider to override the count or Reset to restore automatic settings.</p>
     <p>Processing stays in your browser. Large inputs are scaled to at most 16 megapixels and 8,192 pixels per edge. Transparency is composited on white. This lightweight fit uses a different optimizer from the paper’s CUDA experiments.</p>
     <p>Open a saved file in <a href="#viewer">HXM Viewer</a>. Download the viewer there to open files offline in your browser.</p>
     <a href="../#images2d">Read about 2D Hexels ↗</a>
   </dialog>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>
