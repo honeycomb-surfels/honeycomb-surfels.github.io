@@ -111,7 +111,7 @@ function showSize() {
   $('delta').classList.toggle('larger',pct < 0);
   const rounded = Math.abs(pct) >= 99.5 ? Math.abs(pct).toFixed(1) : Math.round(Math.abs(pct));
   $('delta').textContent = Math.abs(pct) < 0.5 ? 'Similar size' : rounded+(pct > 0 ? '% smaller' : '% larger');
-  $('profileDescription').textContent = profile() ? 'Color varies across each Hexel.' : 'One color per Hexel for a smaller file.';
+  $('profileDescription').textContent = profile() ? 'Color gradients within each Hexel' : 'One color per Hexel';
   range(count);
 }
 
@@ -176,7 +176,7 @@ function run(file, sample, n, method=engine.value) {
     engine.value = 'quick';
     run(file,sample,n);
     $('engineNote').hidden = false;
-    $('engineNote').textContent = 'WebGPU was unavailable for this fit. Using Quick on the CPU.';
+    $('engineNote').textContent = 'WebGPU unavailable. Using Quick on the CPU.';
   }
   worker.onerror = ({target}) => {
     if (target !== worker) return;
@@ -200,7 +200,7 @@ function run(file, sample, n, method=engine.value) {
         const ok = Math.min(width,height)>=64 && Math.max(width,height)<=4096 && width*height<=4194304;
         $('researchFit').disabled = !ok;
         $('researchNote').textContent = ok
-          ? 'Sends this image to your private GPU server for a 5,100-step fit. This can take several minutes.'
+          ? 'Sends the image to your private GPU server. Fitting can take several minutes.'
           : 'CUDA fits need 64–4,096 pixels per side and at most 4,194,304 pixels in total.';
       }
       showSize();
