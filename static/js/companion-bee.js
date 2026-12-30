@@ -42,8 +42,22 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
   let vy = 0;
   let nextVisitAt = 2500;
   let visitUntil = 0;
-  let visiting = null;
+  let visiting = -1;
   let nextAuthor = Math.random() < 0.5 ? 0 : 1;
+  let viewportW = document.documentElement.clientWidth;
+  let viewportH = window.innerHeight;
+  let authorSpots = [null, null];
+
+  /** Cache viewport bounds and author hover targets outside rAF to prevent forced layout reflows. */
+  function refreshLayout() {
+    viewportW = document.documentElement.clientWidth;
+    viewportH = window.innerHeight;
+    authorSpots = authors.map((block) => {
+      const name = block.getBoundingClientRect();
+      if (name.top <= 48 || name.bottom >= viewportH - 48) return null;
+      return { x: name.left + name.width / 2, y: name.top - 24 };
+    });
+  }
 
   /** Logo coordinates keep the resting bee attached to the lower-left honeycomb at every screen size. */
   function perchPosition() {
@@ -51,13 +65,6 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
     if (!matrix) return { x: 32, y: 32, size: 30 };
     const point = new DOMPoint(-18.52, -7).matrixTransform(matrix);
     return { x: point.x, y: point.y, size: 48 * Math.hypot(matrix.a, matrix.b) };
-  }
-
-  /** The name's spot to hover over, if it is far enough inside the viewport. */
-  function nameSpot(block) {
-    const name = block.getBoundingClientRect();
-    if (name.top <= 48 || name.bottom >= window.innerHeight - 48) return null;
-    return { x: name.left + name.width / 2, y: name.top - 24 };
   }
 
   function tick(time) {
@@ -70,15 +77,15 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
       y = position.y;
       perchSize = position.size;
       // Do not leave the companion behind if the reader scrolls away during its rest.
-      if (y < 0 || y > window.innerHeight) {
+      if (y < 0 || y > viewportH) {
         elapsed = REST_MS;
-        x = document.documentElement.clientWidth / 2;
-        y = window.innerHeight / 2;
+        x = viewportW / 2;
+        y = viewportH / 2;
       }
     }
     if (elapsed >= REST_MS) {
-      perch.style.display = "none";
-      flyer.style.visibility = "visible";
+      if (perch.style.display !== "none") perch.style.display = "none";
+      if (flyer.style.visibility !== "visible") flyer.style.visibility = "visible";
       const seconds = dt / 1000;
       // Correlated Brownian velocity: random kicks with damping keep the walk smooth and frame-rate independent.
       const keep = Math.exp(-seconds / 1.25);
@@ -88,16 +95,16 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
       vy = vy * keep + noise * Math.sin(angle);
       if (elapsed >= nextVisitAt) {
         nextVisitAt = elapsed + 12000 + Math.random() * 16000;
-        const spot = nameSpot(authors[nextAuthor]);
+        const spot = authorSpots[nextAuthor];
         // A visit that cannot happen now keeps its author for the next chance, so the turns stay even.
         if (spot && Math.hypot(spot.x - x, spot.y - y) < 240) {
-          visiting = authors[nextAuthor];
+          visiting = nextAuthor;
           visitUntil = elapsed + 2200;
           nextAuthor = 1 - nextAuthor;
         }
       }
-      if (elapsed < visitUntil) {
-        const spot = nameSpot(visiting);
+      if (elapsed < visitUntil && visiting >= 0) {
+        const spot = authorSpots[visiting];
         if (spot) {
           const pull = 1 - Math.exp(-seconds * 2);
           vx += ((spot.x - x) * 1.5 - vx) * pull;
@@ -107,20 +114,18 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
       const nextX = x + vx * seconds;
       const nextY = y + vy * seconds;
       if (nextX < 24) vx = Math.abs(vx);
-      if (nextX > document.documentElement.clientWidth - 24) vx = -Math.abs(vx);
+      if (nextX > viewportW - 24) vx = -Math.abs(vx);
       if (nextY < 24) vy = Math.abs(vy);
-      if (nextY > window.innerHeight - 24) vy = -Math.abs(vy);
+      if (nextY > viewportH - 24) vy = -Math.abs(vy);
       const ease = 1 - Math.exp(-dt / 160);
       if (Math.abs(vx) > 8) facing += ((vx < 0 ? 1 : -1) - facing) * ease;
       const tilt = -Math.sign(facing) * clamp(vy * 0.12, -16, 16);
       bank += (tilt - bank) * ease;
-      x = clamp(nextX, 24, document.documentElement.clientWidth - 24);
-      y = clamp(nextY, 24, window.innerHeight - 24);
+      x = clamp(nextX, 24, viewportW - 24);
+      y = clamp(nextY, 24, viewportH - 24);
       const lift = Math.min(1, (elapsed - REST_MS) / 700);
-      const size = perchSize * (1 - lift) + 36 * lift;
-      flyer.style.width = `${size}px`;
-      flyer.style.height = `${size}px`;
-      flyer.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      const scale = (perchSize * (1 - lift) + 36 * lift) / 36;
+      flyer.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`;
       // Mirror horizontally to face the flight; a small bank keeps the wings above the body.
       bee.setAttribute("transform", `rotate(${bank}) scale(${facing} 1)`);
       const flap = 0.65 + 0.35 * Math.cos(elapsed * Math.PI / 45);
@@ -139,19 +144,21 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
       vy = 0;
       nextVisitAt = 2500;
       visitUntil = 0;
+      visiting = -1;
       perch.style.display = "none";
       flyer.style.visibility = "hidden";
       return;
     }
     if (document.hidden) return;
+    refreshLayout();
     if (!elapsed) {
       perch.style.display = "";
       // A deep link or a quick scroll skips the perch when the logo is already out of view.
       const position = perchPosition();
-      if (position.y < 0 || position.y > window.innerHeight) {
+      if (position.y < 0 || position.y > viewportH) {
         elapsed = REST_MS;
-        x = document.documentElement.clientWidth / 2;
-        y = window.innerHeight / 2;
+        x = viewportW / 2;
+        y = viewportH / 2;
       }
     }
     frame = requestAnimationFrame(tick);
@@ -168,6 +175,7 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
   header.append(toggle);
   const render = () => {
     toggle.classList.toggle("is-on", active);
+    toggle.setAttribute("aria-pressed", String(active));
     label.textContent = active ? "Turn off Wander Bee" : "Turn on Wander Bee";
   };
   toggle.addEventListener("click", () => {
@@ -179,9 +187,11 @@ export function setupCompanionBee(logo, authors, reducedMotion) {
 
   // Coordinates are viewport-relative: scrolling changes the scenery, never the bee's position.
   window.addEventListener("resize", () => {
-    x = clamp(x, 24, document.documentElement.clientWidth - 24);
-    y = clamp(y, 24, window.innerHeight - 24);
+    refreshLayout();
+    x = clamp(x, 24, viewportW - 24);
+    y = clamp(y, 24, viewportH - 24);
   });
+  window.addEventListener("scroll", refreshLayout, { passive: true });
   reducedMotion.addEventListener("change", syncMotion);
   document.addEventListener("visibilitychange", syncMotion);
 }

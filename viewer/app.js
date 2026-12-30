@@ -37,7 +37,7 @@ const hints = matchMedia("(pointer: coarse)").matches ? {
 };
 let dirty = true, sortDirty = true, renderer = null, metadata = null, worker = null, current = null;
 let generation = 0, sorting = false, sortMs = 0, frameMs = 16, lastTime = performance.now();
-let scaleFactor = 1, lastStats = 0, lastAdaptation = 0;
+let scaleFactor = 1, lastStats = 0, lastAdaptation = 0, lastStatsText = "";
 const displayedFrames = new FrameRate();
 const controls = new Controls(canvas, navigation => {
     dirty = true; sortDirty = true;
@@ -363,7 +363,11 @@ function frame(now) {
         lastStats = now;
         const detail = adaptive ? "PREVIEW" : "FULL";
         const fps = displayedFrames.value(performance.now()).toFixed(1);
-        element("stats").textContent = `${detail} · ${renderer.visible.toLocaleString()} drawn · ${fps} displayed fps · ${sortMs.toFixed(1)} ms sort · ${width}×${height}`;
+        const statsText = `${detail} · ${renderer.visible.toLocaleString()} drawn · ${fps} displayed fps · ${sortMs.toFixed(1)} ms sort · ${width}×${height}`;
+        if (statsText !== lastStatsText) {
+            lastStatsText = statsText;
+            element("stats").textContent = statsText;
+        }
     }
 }
 
