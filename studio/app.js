@@ -330,6 +330,8 @@ function route() {
 }
 $('explain').onclick = () => $('instructions').showModal();
 $('instructions').querySelector('.close').onclick = () => $('instructions').close();
-$('instructions').querySelector('a[href="#viewer"]').onclick = () => $('instructions').close();
+for (const link of $('instructions').querySelectorAll('a[href^="#"]')) {
+  link.onclick = () => $('instructions').close();
+}
 window.addEventListener('hashchange',() => { notice(); route(); });
 route();
