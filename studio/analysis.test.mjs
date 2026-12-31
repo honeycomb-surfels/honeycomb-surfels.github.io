@@ -31,8 +31,8 @@ test('JPEG search keeps the closer encoding and handles unreachable targets', as
 });
 
 // Feed two-pixel halo strips, including a final partial block.
-function detect(src, jpeg, width=115, height=173) {
-  const scanner = detector(width,height);
+function detect(src, jpeg, width=115, height=173, codec) {
+  const scanner = detector(width,height,codec);
   function pixels(f,y0,rows) {
     const rgba = new Uint8ClampedArray(width*(rows+4)*4);
     for (let i=0; i<rgba.length; i+=4) {
@@ -75,6 +75,11 @@ test('RGB scores ignore alpha, normalize by pixels and permit offset bands', () 
   assert.equal(squaredError(a,b,4),100);
   assert.equal(psnr(3*255*255,1),0);
   assert.equal(psnr(0,2),Infinity);
+});
+
+test('detector labels adapt to the active comparison codec', () => {
+  const {regions} = detect(()=>112,(x,y)=>y>=128 && y<136 && x>=64 && x<72 ? 130 : 112, 115, 173, 'WebP');
+  assert.equal(regions[0].label,'WebP block edge');
 });
 
 test('zoom preserves common crop bounds even for narrow or tiny inputs', () => {

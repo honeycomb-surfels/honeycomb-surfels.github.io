@@ -42,7 +42,7 @@ function jump(src, jpg, i, d) {
 
 // Scan in strips with a two-row halo. Decisions use only the input and decoded
 // JPEG. Hexel output never participates in candidate selection or ranking.
-export function detector(width, height) {
+export function detector(width, height, codec = 'JPEG') {
   const cols = Math.ceil(width / 8);
   const cells = cols * Math.ceil(height / 8);
   const blocks = new Float32Array(cells), steps = new Float32Array(cells);
@@ -117,9 +117,9 @@ export function detector(width, height) {
       }
       if (region) regions.push(region);
     }
-    pick(blocks, 20, 'JPEG block edge');
-    pick(steps, 1.0, 'JPEG stair-stepping');
-    pick(errors, 3*64*4, 'Largest JPEG error');
+    pick(blocks, 20, `${codec} block edge`);
+    pick(steps, 1.0, `${codec} stair-stepping`);
+    pick(errors, 3*64*4, `Largest ${codec} error`);
     if (!regions.length) regions.push({x:width>>1, y:height>>1, label:'Center (no strong signal)'});
     return {regions, jpegPSNR:psnr(sse,width*height)};
   }

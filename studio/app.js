@@ -1,7 +1,8 @@
 import {$,size,format,notice,download,savePNG,fileInput,installDrop} from './common.js';
 import {openHxm} from './viewer.js';
 import {byteSize} from './hxm.js';
-import {clearComparison, startComparison, showComparison} from './comparison.js';
+import {targetCount} from './budget.js';
+import {clearComparison, startComparison, showComparison} from './comparison.js?v=4';
 import {testPattern} from './pattern.js';
 import './offline.js';
 
@@ -21,7 +22,7 @@ if (localCUDA) {
 }
 const profile = () => document.querySelector('input[name=profile]:checked').value === 'rich';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let photo, isSample = false, started = false, request = 0;
+let photo, sampleKind = null, started = false, customCount = false, request = 0;
 let worker, meta, result, gif, frames = [], animation, lastFrame;
 let sampleFrame = false;
 const basename = () => photo.name.replace(/\.[^.]+$/,'') + '-hexels';
@@ -101,6 +102,28 @@ timeline.oninput = () => {
   frame(Number(timeline.value)-1);
 };
 
+function recommendedCount(rich = profile()) {
+  return meta && photo ? targetCount(meta.width, meta.height, rich, photo.size, meta.maxCount) : null;
+}
+function updateRecommendedUI() {
+  const rec = recommendedCount();
+  const btn = $('reset');
+  const label = btn.querySelector('span');
+  if (rec == null) {
+    btn.disabled = true;
+    btn.classList.remove('modified');
+    label.textContent = 'Recommended detail';
+    return;
+  }
+  const recPct = 100 * (rec - Number(count.min)) / Math.max(1, Number(count.max) - Number(count.min));
+  count.style.setProperty('--rec-percent', Math.max(0, Math.min(100, recPct)) + '%');
+  const differs = Number(count.value) !== rec;
+  btn.classList.toggle('modified', differs);
+  btn.disabled = !differs || $('options').disabled;
+  label.textContent = differs
+    ? `Reset to recommended (${format(rec)})`
+    : `At recommended (${format(rec)})`;
+}
 function showSize() {
   const n = Number(count.value);
   const bytes = byteSize(n, profile());
@@ -113,6 +136,7 @@ function showSize() {
   $('delta').textContent = Math.abs(pct) < 0.5 ? 'Similar size' : rounded+(pct > 0 ? '% smaller' : '% larger');
   $('profileDescription').textContent = profile() ? 'Gradient color per Hexel' : 'Flat color per Hexel';
   range(count);
+  updateRecommendedUI();
 }
 
 function enabled(active) {
@@ -124,6 +148,7 @@ function failure(message) {
   $('progress').hidden = true;
   $('stopFit').hidden = true;
   $('options').disabled = !meta;
+  updateRecommendedUI();
   $('example').hidden = false;
   if (result) {
     $('gif').lastChild.textContent = 'Save GIF';
@@ -137,8 +162,9 @@ function failure(message) {
   notice(message);
 }
 
-function run(file, sample, n, method=engine.value) {
+function run(file, kind, n, method=engine.value) {
   stop();
+  const isBuiltInSample = kind === 'vector' || kind === 'honeybee';
   const start = performance.now();
   worker?.terminate();
   clearComparison();
@@ -150,11 +176,12 @@ function run(file, sample, n, method=engine.value) {
     if (original.src) URL.revokeObjectURL(original.src);
     original.src = URL.createObjectURL(file);
     photo = file;
+    customCount = false;
     $('wipe').value = 59;
     wipe();
-    compare(sample);
+    compare(isBuiltInSample);
   }
-  isSample = sample;
+  sampleKind = kind;
   enabled(false);
   meta = null;
   $('engineNote').hidden = true;
@@ -166,15 +193,16 @@ function run(file, sample, n, method=engine.value) {
   $('oldSize').textContent = size(file.size);
   $('fitTime').textContent = '';
   $('dimensions').textContent = '';
-  $('example').hidden = sample;
-  $('credit').hidden = !sample;
+  $('example').hidden = kind === 'vector';
+  $('credit').hidden = kind !== 'honeybee';
+  $('openPhotoSample').hidden = kind === 'honeybee';
   $('openPattern').hidden = file === chart;
   $('player').classList.add('busy');
   $('gif').lastChild.textContent = 'Save GIF';
-  worker = new Worker('worker.js?v=3',{type:'module'});
+  worker = new Worker('worker.js?v=4',{type:'module'});
   function fallback() {
     engine.value = 'quick';
-    run(file,sample,n);
+    run(file,kind,n);
     $('engineNote').hidden = false;
     $('engineNote').textContent = 'WebGPU unavailable — running Quick (CPU) instead.';
   }
@@ -214,13 +242,14 @@ function run(file, sample, n, method=engine.value) {
     } else if (data.type === 'ready') {
       result = data;
       lastFrame = null;
-      sampleFrame = sample && !n;
+      sampleFrame = (sampleKind === 'vector' || sampleKind === 'honeybee') && !n;
       frame(sampleFrame ? 2 : frames.length-1);
       $('player').classList.remove('busy');
       $('fitTime').textContent = engineNames[method]+' · '+((performance.now()-start)/1000).toFixed(2)+' s';
       $('stopFit').hidden = true;
       $('progress').hidden = true;
       $('options').disabled = false;
+      updateRecommendedUI();
       $('newSize').textContent = size(result.packed.byteLength);
       enabled(true);
       startComparison(worker, file, meta, result.packed.byteLength);
@@ -234,24 +263,38 @@ function run(file, sample, n, method=engine.value) {
   worker.postMessage({file, rich:profile(), count:n, engine:method});
 }
 function refresh() {
-  if (photo) run(photo,isSample,Number(count.value));
+  if (photo) run(photo,sampleKind,Number(count.value));
 }
-document.querySelectorAll('input[name=profile]').forEach(el => { el.onchange = refresh; });
+function changeProfile() {
+  if (!photo) return;
+  const rec = recommendedCount();
+  const next = !customCount && rec != null ? rec : Number(count.value);
+  count.value = next;
+  run(photo, sampleKind, next);
+}
+document.querySelectorAll('input[name=profile]').forEach(el => { el.onchange = changeProfile; });
 engine.onchange = refresh;
 $('stopFit').onclick = () => {
   engine.value = 'quick';
-  run(photo,isSample,meta?.count);
+  run(photo,sampleKind,meta?.count);
 };
-if (localCUDA) $('researchFit').onclick = () => run(photo,isSample,Number(count.value),'cuda');
-count.oninput = showSize;
+if (localCUDA) $('researchFit').onclick = () => run(photo,sampleKind,Number(count.value),'cuda');
+count.oninput = () => {
+  const rec = recommendedCount();
+  if (rec != null) customCount = Number(count.value) !== rec;
+  showSize();
+};
 count.onchange = refresh;
 $('reset').onclick = () => {
   if (!photo) return;
-  document.querySelector('[value="rich"]').checked = true;
-  $('wipe').value = 59;
-  wipe();
-  compare(isSample);
-  run(photo,isSample);
+  customCount = false;
+  const rec = recommendedCount();
+  if (rec != null) {
+    count.value = rec;
+    run(photo, sampleKind, rec);
+  } else {
+    run(photo, sampleKind);
+  }
 };
 $('hxm').onclick = () => download(basename()+'.hxm',new Blob([result.packed],{type:'application/octet-stream'}));
 $('png').onclick = () => {
@@ -274,12 +317,27 @@ async function example() {
   const id = ++request;
   started = true;
   try {
+    const response = await fetch('honeycomb-art.png');
+    if (!response.ok) throw new Error();
+    const blob = await response.blob();
+    if (id === request) run(new File([blob],'honeycomb-art.png',{type:'image/png'}),'vector');
+  } catch {
+    if (id === request) failure('Could not load the example. Try opening a photo.');
+  }
+}
+async function honeybeeSample() {
+  const id = ++request;
+  started = true;
+  try {
     const response = await fetch('honeybee.jpg');
     if (!response.ok) throw new Error();
     const blob = await response.blob();
-    if (id === request) run(new File([blob],'honeybee.jpg',{type:'image/jpeg'}),true);
+    if (id === request) {
+      window.scrollTo(0,0);
+      run(new File([blob],'honeybee.jpg',{type:'image/jpeg'}),'honeybee');
+    }
   } catch {
-    if (id === request) failure('Could not load the example. Try opening a photo.');
+    if (id === request) failure('Could not load honeybee.jpg. Try opening a local photo.');
   }
 }
 function openFile(file) {
@@ -297,11 +355,12 @@ function openFile(file) {
   started = true;
   if (location.hash === '#viewer') location.hash = 'studio';
   route();
-  run(file,false);
+  run(file,null);
 }
 fileInput('openPhoto','photo',openFile);
 installDrop(openFile);
 $('example').onclick = () => { window.scrollTo(0,0); example(); };
+$('openPhotoSample').onclick = honeybeeSample;
 let chart;
 $('openPattern').onclick = async () => {
   const id = ++request;

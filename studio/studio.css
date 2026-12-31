@@ -100,7 +100,9 @@ body:has(.expanded) { overflow:hidden }
 #researchPanel p { font-size:12px }
 h2 { font-size:19px; letter-spacing:-.55px; line-height:1.3; font-weight:650 }
 h2 svg { width:20px; height:20px }
-#reset { font-size:13px }
+.recommendBtn { width:100%; min-height:38px; margin-top:10px; font-size:13px; white-space:nowrap; background:var(--paper); border-color:var(--border); color:var(--muted) }
+.recommendBtn.modified { background:#fff3cc; border-color:#e0a318; color:#5c3b00 }
+.recommendBtn.modified:hover:not(:disabled) { background:#ffe9a8 }
 #reset svg,#inspect svg,.notes svg,.fileline svg { width:16px; height:16px }
 fieldset { border:none; min-width:0; font-weight:560; font-size:14px }
 .modes { display:flex; gap:4px; background:#f3f2ed; padding:4px; border-radius:10px; margin:8px 0 }
@@ -114,7 +116,13 @@ fieldset { border:none; min-width:0; font-weight:560; font-size:14px }
 .muted,.ends { font-size:13px; color:var(--muted); font-weight:400 }
 #profileDescription { margin-bottom:15px }
 #countLabel { background:#f5f4ef; border-radius:6px; font:13px var(--mono); padding:5px 9px }
-#count { margin-top:6px; display:block }
+#count {
+  margin-top:6px; display:block;
+  --rec-percent:0%;
+  background:
+    linear-gradient(#8a5a00, #8a5a00) var(--rec-percent) 50%/2px 11px no-repeat,
+    linear-gradient(to right, var(--gold,var(--honey)) var(--percent), #e8e6de var(--percent)) 0 50%/100% 5px no-repeat;
+}
 .ends { font-size:12px }
 .sizes { display:grid; gap:8px; border-block:1px solid var(--border); padding:17px 0; font-size:14px; color:var(--muted) }
 .sizes strong { font-weight:600; color:var(--ink) }
@@ -215,6 +223,7 @@ dialog p { margin:15px 0; color:#514f49 }
 .triptych, .scoreGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:16px }
 .triptych figure { margin:0 }
 .triptych figcaption { display:flex; justify-content:space-between; align-items:baseline; font-weight:620; margin-bottom:9px }
+.triptych figcaption b { font-weight:inherit }
 .triptych figcaption span { font:13px var(--mono); color:var(--muted) }
 .triptych canvas { width:100%; aspect-ratio:4/3; background:var(--paper); border-radius:10px; display:block; image-rendering:pixelated; object-fit:contain }
 .scoreGrid { padding:14px 0 17px; row-gap:5px; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums }
@@ -227,6 +236,12 @@ dialog p { margin:15px 0; color:#514f49 }
 .regionRow button { font:22px/1 system-ui; min-height:38px }
 .regionRow button:disabled { opacity:.28 }
 #cropDimensions,#regionIndex { text-align:center; min-width:7ch; white-space:nowrap; padding:0 6px }
+.compareHeader { flex-wrap:wrap; gap:12px }
+.compareActions { display:flex; align-items:center; gap:10px; margin-left:auto }
+.codecModes { margin:0; padding:3px; gap:2px }
+.codecModes span { height:31px; padding:0 12px; font-size:13px; font-weight:560 }
+.sampleLinks { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+#openPhotoSample { font-size:13px; text-decoration:underline; text-underline-offset:3px }
 .compareHelp { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:14px; margin-top:18px }
 #openPattern { font-size:13px; text-decoration:underline; text-underline-offset:3px }
 #comparison details { max-width:76ch; line-height:1.6 }
@@ -244,6 +259,8 @@ dialog p { margin:15px 0; color:#514f49 }
   #comparison h2 { font-size:17px }
   #comparison h2 svg { display:none }
   #comparison .button { padding:0 9px; gap:4px; font-size:12px }
+  .compareActions { gap:6px }
+  .codecModes span { height:29px; padding:0 9px; font-size:12px }
   #compareStatus { font-size:12px; margin:9px 0 }
   .qualityRow { display:grid; grid-template-columns:1fr auto auto; gap:2px 8px; font-size:13px; padding:10px; margin:14px 0 }
   .qualityRow label { grid-row:1; grid-column:1 }

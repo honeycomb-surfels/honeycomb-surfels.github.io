@@ -1,6 +1,6 @@
 import {decode, encode, render, byteSize} from './hxm.js';
 import {targetCount} from './budget.js';
-import {comparison} from './jpeg.js';
+import {comparison} from './jpeg.js?v=4';
 import {fit} from './fit.js?v=3';
 
 const FRAME_COUNT = 40;
@@ -98,7 +98,7 @@ async function makeGIF({frames, width, height}) {
 self.onmessage = async ({data}) => {
   try {
     if (data.type === 'gif') await makeGIF(data);
-    else if (data.type === 'jpeg') postMessage(await compare.analyze(data.quality));
+    else if (data.type === 'jpeg') postMessage(await compare.analyze(data.quality, data.format));
     else if (data.type === 'crop') postMessage(compare.crop(data));
     else await run(data);
   } catch (err) {

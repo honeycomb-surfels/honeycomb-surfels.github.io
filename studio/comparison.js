@@ -4,10 +4,38 @@ const quality = $('quality');
 const locator = $('locator');
 const score = value => Number.isFinite(value) ? value.toFixed(2)+' dB' : 'Exact';
 let state, metrics, center, region, span, busy, sequence = 0;
+let formatKey = 'jpeg';
+const codecLabel = () => formatKey === 'webp' ? 'WebP' : 'JPEG';
+
+function syncCodecLabels() {
+  const label = codecLabel();
+  $('compareHeading').textContent = `${label} vs. Hexels`;
+  $('qualityTitle').textContent = `${label} quality`;
+  $('codecName').textContent = label;
+  $('saveJPEG').querySelector('span').textContent = `Save ${label}`;
+  $('jpegCrop').setAttribute('aria-label', `Decoded ${label} crop`);
+}
+
+async function detectWebpSupport() {
+  if (typeof OffscreenCanvas === 'undefined') return;
+  try {
+    const canvas = new OffscreenCanvas(2, 2);
+    canvas.getContext('2d');
+    const blob = await canvas.convertToBlob({type: 'image/webp', quality: 0.8});
+    if (blob.type === 'image/webp') {
+      $('codecSwitch').hidden = false;
+      $('jumpComparison').querySelector('span').textContent = 'Compare with JPEG / WebP ↓';
+    }
+  } catch {
+    // Keep WebP toggle hidden when the browser cannot encode WebP.
+  }
+}
+detectWebpSupport();
 
 function toggle(active) {
   busy = active;
   for (const id of ['saveJPEG','quality','matchSize']) $(id).disabled = active;
+  document.querySelectorAll('input[name=codec]').forEach(el => { el.disabled = active; });
   $('comparisonBody').inert = active;
   $('comparisonBody').setAttribute('aria-busy',String(active));
 }
@@ -33,8 +61,11 @@ export function startComparison(worker, file, meta, bytes) {
 function analyze(value) {
   sequence++;
   toggle(true);
-  $('compareStatus').textContent = value ? 'Encoding JPEG…' : 'Matching .hxm file size…';
-  state.worker.postMessage({type:'jpeg', quality:value});
+  const label = codecLabel();
+  $('compareStatus').textContent = value
+    ? `Encoding ${label}…`
+    : `Matching .hxm file size (${label})…`;
+  state.worker.postMessage({type:'jpeg', quality:value, format:formatKey});
 }
 
 function requestCrop() {
@@ -66,14 +97,17 @@ function qualityLabel() {
 }
 
 function showMetrics(data) {
+  if (data.format && data.format !== formatKey) return;
   metrics = data;
+  syncCodecLabels();
+  const label = codecLabel();
   const {bytes,width,height,resized,file} = state;
   const diff = (data.blob.size-bytes)/bytes*100;
   const relative = diff === 0 ? 'same size as .hxm' :
     (Math.abs(diff) < 0.05 ? '<0.1' : Math.abs(diff).toFixed(1))+'% '+(diff < 0 ? 'smaller' : 'larger')+' than .hxm';
-  const modeLabel = data.auto ? 'Size-matched' : 'JPEG quality '+data.quality;
+  const modeLabel = data.auto ? 'Size-matched' : `${label} quality ${data.quality}`;
   $('compareStatus').textContent = modeLabel+' at '+width+' × '+height+
-    (resized ? ' (resized)' : '')+' — JPEG is '+relative+'.';
+    (resized ? ' (resized)' : '')+` — ${label} is `+relative+'.';
   quality.value = data.quality;
   qualityLabel();
   fileSize('jpegSize',data.blob.size);
@@ -121,11 +155,19 @@ export function showComparison(data) {
   if (data.type === 'metrics') showMetrics(data);
   if (data.type === 'crop' && data.sequence === sequence) draw(data);
   if (data.type === 'comparisonError') {
+    const label = codecLabel();
     clearComparison();
-    $('compareStatus').textContent = 'JPEG comparison unavailable. Your Hexel exports are still ready.';
+    $('compareStatus').textContent = `${label} comparison unavailable. Your Hexel exports are still ready.`;
   }
 }
 
+document.querySelectorAll('input[name=codec]').forEach(el => {
+  el.onchange = () => {
+    formatKey = el.value === 'webp' ? 'webp' : 'jpeg';
+    syncCodecLabels();
+    if (state) analyze();
+  };
+});
 $('jumpComparison').onclick = () => {
   $('comparisonTitle').focus({preventScroll:true});
   $('comparison').scrollIntoView({block:'start'});
@@ -135,7 +177,8 @@ quality.onchange = () => analyze(Number(quality.value));
 $('matchSize').onclick = () => analyze();
 $('saveJPEG').onclick = () => {
   const name = state.file.name.replace(/\.[^.]+$/,'');
-  download(name+'-q'+metrics.quality+'.jpg',metrics.blob);
+  const ext = formatKey === 'webp' ? 'webp' : 'jpg';
+  download(`${name}-q${metrics.quality}.${ext}`,metrics.blob);
 };
 $('nextRegion').onclick = () => select(region+1);
 $('previousRegion').onclick = () => select(region < 0 ? -1 : region-1);
