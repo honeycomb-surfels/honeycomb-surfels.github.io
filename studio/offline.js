@@ -37,7 +37,7 @@ $('saveViewer').onclick = async () => {
     doc.body.append(doc.createComment([siteLicense,codecLicense,kernelLicense].join('\n')));
     download('HXM-Viewer.html',new Blob(['<!doctype html>\n',doc.documentElement.outerHTML],{type:'text/html'}));
   } catch {
-    notice('Unable to package the reader. Check your connection and try again.');
+    notice('Could not build the offline viewer. Check your connection and try again.');
   } finally {
     $('saveViewer').disabled = false;
   }

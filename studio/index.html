@@ -37,10 +37,10 @@
         <a href="#studio"><svg><use href="#sliders"/></svg>Studio</a>
         <a href="#viewer"><svg><use href="#hex"/></svg>HXM Viewer</a>
       </nav>
-      <button id="explain" class="plain" aria-label="How it works"><svg><use href="#info"/></svg><span>How it works</span></button>
+      <button id="explain" type="button" class="plain" aria-label="How it works"><svg><use href="#info"/></svg><span>How it works</span></button>
     </div>
   </header>
-  <main class="wrap">
+  <main id="main" class="wrap">
     <noscript>Enable JavaScript to run the image tools on this device.</noscript>
     <section id="studio" aria-labelledby="studio-title">
       <div class="intro">
@@ -48,7 +48,7 @@
           <h1 id="studio-title">Hexel Studio</h1>
           <p>Drop a photo to animate or compress it with Hexels.</p>
         </div>
-        <button id="openPhoto" class="button dark"><svg><use href="#upload"/></svg>Open image</button>
+        <button id="openPhoto" type="button" class="button dark"><svg><use href="#upload"/></svg>Open image</button>
         <input id="photo" type="file" hidden accept="image/jpeg,image/png,image/webp,.hxm">
       </div>
       <div class="workspace">
@@ -65,23 +65,23 @@
               <div id="progress" role="status">Loading example…</div>
             </div>
             <div class="transport">
-              <button id="playback" class="circle" aria-label="Play animation" title="Play animation" disabled><svg><use href="#play"/></svg></button>
+              <button id="playback" type="button" class="circle" aria-label="Play animation" title="Play animation" disabled><svg><use href="#play"/></svg></button>
               <input id="timeline" class="range" type="range" min="1" max="40" value="1" disabled aria-label="Animation frame">
               <output id="position" for="timeline">01 / 40</output>
-              <button id="compare" class="icon" aria-pressed="true" title="Compare with original" aria-label="Compare with original"><svg><use href="#split"/></svg></button>
-              <button id="expandPlayer" class="icon" title="Expand preview" aria-label="Expand preview"><svg><use href="#expand"/></svg></button>
+              <button id="compare" type="button" class="icon" aria-pressed="true" title="Compare with original" aria-label="Compare with original"><svg><use href="#split"/></svg></button>
+              <button id="expandPlayer" type="button" class="icon" title="Expand preview" aria-label="Expand preview"><svg><use href="#expand"/></svg></button>
             </div>
           </div>
-          <div class="fileline"><svg><use href="#picture"/></svg><span id="fileName">honeybee.jpg</span><span id="dimensions"></span><span id="fitTime"></span><button class="plain" id="stopFit" hidden>Use Quick</button></div>
+          <div class="fileline"><svg><use href="#picture"/></svg><span id="fileName">honeybee.jpg</span><span id="dimensions"></span><span id="fitTime"></span><button type="button" class="plain" id="stopFit" hidden>Switch to Quick</button></div>
           <p id="engineNote" class="muted" role="status" hidden></p>
         </div>
         <aside class="card settings">
-          <div class="row"><h2><svg><use href="#sliders"/></svg>Fit settings</h2><button class="plain" id="reset"><svg><use href="#reset-icon"/></svg>Reset</button></div>
+          <div class="row"><h2><svg><use href="#sliders"/></svg>Fit settings</h2><button type="button" class="plain" id="reset"><svg><use href="#reset-icon"/></svg>Reset</button></div>
           <fieldset id="options" disabled>
-            <label class="row engineRow" for="engine">Browser fit
+            <label class="row engineRow" for="engine">Fit mode
               <select id="engine">
-                <option value="gpu">Refined · WebGPU</option>
-                <option value="quick">Quick · CPU</option>
+                <option value="gpu">Refined (WebGPU)</option>
+                <option value="quick">Quick (CPU)</option>
               </select>
             </label>
             <div id="colorLabel">Color model</div>
@@ -89,45 +89,45 @@
               <label><input type="radio" name="profile" value="flat"><span><svg><use href="#hex"/></svg>Compact</span></label>
               <label><input type="radio" name="profile" value="rich" checked><span><svg class="gradient"><use href="#hex"/></svg>Detailed</span></label>
             </div>
-            <p id="profileDescription" class="muted">Color gradients within each Hexel</p>
+            <p id="profileDescription" class="muted">Gradient color per Hexel</p>
             <div class="row"><label for="count">Hexel count</label><output for="count" id="countLabel"></output></div>
             <input id="count" class="range" aria-label="Number of Hexels" type="range" min="32" max="16000" value="3900">
             <div class="row ends"><span>Smaller file</span><span>More detail</span></div>
             <div id="researchPanel" hidden>
-              <button id="researchFit" type="button" class="button">Run Research Quality · CUDA</button>
-              <p class="muted" id="researchNote">Sends the image to your private GPU server. Fitting can take several minutes.</p>
+              <button id="researchFit" type="button" class="button">Run Research Quality (CUDA)</button>
+              <p class="muted" id="researchNote">Sends the image to your local CUDA server. May take several minutes.</p>
             </div>
           </fieldset>
           <div class="sizes">
             <div class="row"><span>Original</span><span id="oldSize">—</span></div>
             <div class="row"><strong>Hexel file</strong><span id="delta" hidden></span><strong id="newSize">—</strong></div>
-            <button class="row" id="jumpComparison" type="button"><span>Compare JPEG ↓</span><span id="jpegSize">—</span></button>
+            <button class="row" id="jumpComparison" type="button"><span>Compare with JPEG ↓</span><span id="jpegSize">—</span></button>
           </div>
           <div class="exports">
-            <button class="button honey" id="hxm" disabled><svg><use href="#download"/></svg>Download .hxm</button>
-            <button class="button" id="gif" disabled><svg><use href="#film"/></svg>Save GIF</button>
-            <button class="button" id="png" disabled><svg><use href="#picture"/></svg>Save PNG</button>
+            <button type="button" class="button honey" id="hxm" disabled><svg><use href="#download"/></svg>Download .hxm</button>
+            <button type="button" class="button" id="gif" disabled><svg><use href="#film"/></svg>Save GIF</button>
+            <button type="button" class="button" id="png" disabled><svg><use href="#picture"/></svg>Save PNG</button>
           </div>
-          <button class="plain" id="inspect" disabled>Open in HXM Viewer <svg><use href="#external"/></svg></button>
+          <button type="button" class="plain" id="inspect" disabled>Open in HXM Viewer <svg><use href="#external"/></svg></button>
         </aside>
       </div>
       <section id="comparison" class="card" aria-labelledby="comparisonTitle">
         <div class="row">
           <h2 id="comparisonTitle" tabindex="-1"><svg><use href="#split"/></svg>JPEG vs. Hexels</h2>
-          <button id="saveJPEG" class="button" disabled><svg><use href="#download"/></svg>Save JPEG</button>
+          <button id="saveJPEG" type="button" class="button" disabled><svg><use href="#download"/></svg>Save JPEG</button>
         </div>
-        <p class="muted" id="compareStatus" role="status">Waiting for the final fit…</p>
+        <p class="muted" id="compareStatus" role="status">Ready after fitting completes.</p>
         <div id="comparisonBody" hidden>
           <div class="qualityRow">
             <label for="quality">JPEG quality</label>
             <input class="range" type="range" min="1" max="100" value="75" id="quality">
             <output for="quality" id="qualityLabel">75</output>
-            <button id="matchSize" class="button" type="button">Match size</button>
+            <button id="matchSize" class="button" type="button">Match .hxm size</button>
           </div>
           <div class="triptych">
             <figure>
-              <figcaption>Input <span id="inputBytes"></span></figcaption>
-              <canvas id="inputCrop" aria-label="Input crop"></canvas>
+              <figcaption>Original <span id="inputBytes"></span></figcaption>
+              <canvas id="inputCrop" aria-label="Original crop"></canvas>
             </figure>
             <figure>
               <figcaption>JPEG <span id="jpegBytes"></span></figcaption>
@@ -139,41 +139,39 @@
             </figure>
           </div>
           <div class="scoreGrid">
-            <span>Full image PSNR</span><span id="jpegFull"></span><span id="hexelFull"></span>
-            <span>Crop PSNR</span><span id="jpegLocal"></span><span id="hexelLocal"></span>
+            <span title="Peak Signal-to-Noise Ratio across the full image vs. original; higher is closer">Full PSNR (↑)</span><span id="jpegFull"></span><span id="hexelFull"></span>
+            <span title="Peak Signal-to-Noise Ratio inside the shown crop vs. original; higher is closer">Crop PSNR (↑)</span><span id="jpegLocal"></span><span id="hexelLocal"></span>
           </div>
           <div class="regionRow">
-            <div id="mapBox"><canvas id="locator" tabindex="0" aria-label="Pick a crop by clicking or using the arrow keys"></canvas></div>
+            <div id="mapBox"><canvas id="locator" tabindex="0" aria-label="Click or use arrow keys to move the crop box"></canvas></div>
             <div class="regionTitle">
               <strong id="regionLabel" aria-live="polite"></strong>
-              <span class="muted">Pick a crop on the thumbnail.</span>
             </div>
             <div id="regionButtons">
-              <button id="previousRegion" class="icon" aria-label="Previous suggested crop">‹</button>
+              <button id="previousRegion" type="button" class="icon" aria-label="Previous crop">‹</button>
               <span id="regionIndex"></span>
-              <button id="nextRegion" class="icon" aria-label="Next suggested crop">›</button>
+              <button id="nextRegion" type="button" class="icon" aria-label="Next crop">›</button>
             </div>
             <div class="zoomButtons">
-              <button id="zoomOut" class="icon" aria-label="Zoom out">−</button>
+              <button id="zoomOut" type="button" class="icon" aria-label="Zoom out crop">−</button>
               <span id="cropDimensions"></span>
-              <button id="zoomIn" class="icon" aria-label="Zoom in">+</button>
+              <button id="zoomIn" type="button" class="icon" aria-label="Zoom in crop">+</button>
             </div>
           </div>
           <div class="compareHelp">
             <details class="muted">
-              <summary>How the comparison works</summary>
-              <p>Match size adjusts JPEG quality to get close to the HXM file size at the same resolution. Input shows the original file size. JPEG inputs are compressed again.</p>
-              <p>Studio compares the JPEG with the input to find block boundaries, jagged edges and other errors. These crops target JPEG artifacts, so check the full image too.</p>
-              <p>Higher PSNR means lower mean squared RGB error relative to the input. Perceived quality can differ.</p>
+              <summary>About this comparison</summary>
+              <p><strong>Match .hxm size</strong> picks the JPEG quality (1–100) closest to the .hxm byte size at the same resolution; JPEG uploads are re-encoded.</p>
+              <p>Suggested crops highlight the largest JPEG errors vs. the original—click the thumbnail to inspect any area. Higher PSNR (dB) means closer RGB pixels.</p>
             </details>
-            <button class="plain" id="openPattern" type="button">Try a PNG test chart</button>
+            <button class="plain" id="openPattern" type="button">Try PNG test chart</button>
           </div>
         </div>
       </section>
       <div class="notes">
-        <span><svg><use href="#lock"/></svg><span id="privacy">Images stay on your device.</span></span>
+        <span><svg><use href="#lock"/></svg><span id="privacy">Runs locally on your device.</span></span>
         <span>JPG · PNG · WebP</span>
-        <button id="example" class="plain" hidden>Load example</button>
+        <button id="example" type="button" class="plain" hidden>Load example</button>
         <a id="credit" href="https://commons.wikimedia.org/wiki/File:Honeybee_on_a_yellow_composite_flower_in_the_Jardin_botanique_Roger-Van_den_Hende.jpg" target="_blank" rel="noopener">Example photo by Wilfredor · CC0</a>
       </div>
     </section>
@@ -182,9 +180,9 @@
       <div class="intro">
         <div>
           <h1 id="viewer-title">HXM Viewer</h1>
-          <p>View a 2D Hexel image or save it as a PNG.</p>
+          <p>View a 2D Hexel image or export it as PNG.</p>
         </div>
-        <button id="openHxm" class="button dark"><svg><use href="#upload"/></svg>Open .hxm</button>
+        <button id="openHxm" type="button" class="button dark"><svg><use href="#upload"/></svg>Open .hxm</button>
         <input id="hxmFile" type="file" accept=".hxm" hidden>
       </div>
       <div id="viewerCard" class="card">
@@ -192,36 +190,32 @@
           <div id="prompt">
             <svg class="large"><use href="#hex"/></svg>
             <h2>Drop a .hxm file here</h2>
-            <p>or <button class="plain" id="browseHxm">browse your files</button></p>
-            <button id="openSample" class="button online">View example</button>
+            <p>or <button type="button" class="plain" id="browseHxm">browse files</button></p>
+            <button id="openSample" type="button" class="button online">View example</button>
           </div>
           <canvas hidden id="decoded" aria-label="Decoded Hexel image"></canvas>
         </div>
         <div id="viewerTools" hidden>
           <div><strong id="modelName"></strong><div id="modelInfo"></div></div>
-          <button class="button" id="zoom">Actual size</button>
-          <button class="button honey" id="saveDecoded"><svg><use href="#download"/></svg>Save PNG</button>
+          <button type="button" class="button" id="zoom">Actual size</button>
+          <button type="button" class="button honey" id="saveDecoded"><svg><use href="#download"/></svg>Save PNG</button>
         </div>
       </div>
       <div class="notes">
-        <span><svg><use href="#lock"/></svg>Files stay on your device.</span>
-        <button id="saveViewer" class="plain online" title="Save a standalone reader for use without an internet connection"><svg><use href="#download"/></svg>Download offline viewer (.html)</button>
+        <span><svg><use href="#lock"/></svg>Runs locally on your device.</span>
+        <button id="saveViewer" type="button" class="plain online" title="Save a standalone HTML viewer that works offline"><svg><use href="#download"/></svg>Download offline viewer (.html)</button>
       </div>
     </section>
     <div id="notice" role="alert" hidden></div>
   </main>
   <div id="dropOverlay" hidden>Drop to open</div>
   <dialog id="instructions">
-    <button aria-label="Close" class="icon close"><svg><use href="#x"/></svg></button>
+    <button type="button" aria-label="Close" class="icon close"><svg><use href="#x"/></svg></button>
     <h2>How it works</h2>
-    <p>Hexels are soft-edged hexagons. Studio adjusts their shape and color, adding smaller Hexels where the fit misses detail.</p>
-    <p><strong>Quick</strong> fits a smaller grid on the CPU. <strong>Refined</strong> uses WebGPU to fit the original pixel grid. Both run on your device.</p>
-    <p><strong>Compact</strong> stores one color per Hexel. <strong>Detailed</strong> adds color gradients and edge sharpness. Both use lossy .hxm compression. Small files can grow.</p>
-    <p>Studio picks up to 16,000 Hexels based on resolution, aiming for 70% of the original file size. Reset restores the automatic count.</p>
-    <p>Images are limited to 16 megapixels and 8,192 pixels per side. Transparent areas become white.</p>
-    <p><strong>Save GIF</strong> captures the two-second animation. <strong>Save PNG</strong> and the JPEG comparison use the final image.</p>
-    <p>Open .hxm files in <a href="#viewer">HXM Viewer</a> or download the viewer for offline use.</p>
-    <p>For the paper’s 5,100-step fit, <a href="https://github.com/honeycomb-surfels/honeycomb-surfels.github.io#research-quality-with-cuda" target="_blank" rel="noopener">set up Research Quality</a>. Only this option sends your image to a private CUDA server.</p>
+    <p><strong>Fit modes:</strong> <strong>Refined (WebGPU)</strong> fits the full image grid; <strong>Quick (CPU)</strong> fits a smaller grid. Both run locally on your device.</p>
+    <p><strong>Color models:</strong> <strong>Compact</strong> stores one flat color per Hexel; <strong>Detailed</strong> adds color gradients and edge sharpness. Both use lossy <code>.hxm</code> compression (already-small files can grow).</p>
+    <p><strong>Limits &amp; exports:</strong> Up to 16 MP (8,192 px per side); transparent pixels become white. <strong>Save GIF</strong> exports the 2-second build animation; <strong>Save PNG</strong> and the JPEG comparison use the final fit.</p>
+    <p><strong>Paper fit (5,100 steps):</strong> Requires <a href="https://github.com/honeycomb-surfels/honeycomb-surfels.github.io#research-quality-with-cuda" target="_blank" rel="noopener">local CUDA setup</a>—the only mode that leaves your browser.</p>
     <a href="../#images2d">Read about 2D Hexels ↗</a>
   </dialog>
   <script type="module" src="app.js?v=4"></script>

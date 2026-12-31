@@ -117,10 +117,10 @@ export function detector(width, height) {
       }
       if (region) regions.push(region);
     }
-    pick(blocks, 20, 'Possible block boundary');
-    pick(steps, 1.0, 'Possible stair-stepping');
-    pick(errors, 3*64*4, 'High JPEG error');
-    if (!regions.length) regions.push({x:width>>1, y:height>>1, label:'Center · no strong signal'});
+    pick(blocks, 20, 'JPEG block edge');
+    pick(steps, 1.0, 'JPEG stair-stepping');
+    pick(errors, 3*64*4, 'Largest JPEG error');
+    if (!regions.length) regions.push({x:width>>1, y:height>>1, label:'Center (no strong signal)'});
     return {regions, jpegPSNR:psnr(sse,width*height)};
   }
   return {scan,result};

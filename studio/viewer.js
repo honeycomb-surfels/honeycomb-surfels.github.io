@@ -52,7 +52,7 @@ export function openHxm(file) {
     modelName = file.name.replace(/\.hxm$/i,'');
     $('modelName').textContent = file.name;
     $('modelInfo').textContent = [width+' × '+height, format(count)+' Hexels',
-      rich ? 'Linear RGB' : 'Constant RGB',size(file.size)].join(' · ');
+      rich ? 'Detailed' : 'Compact', size(file.size)].join(' · ');
     zoom(false);
   };
   reader.postMessage(file);
@@ -72,7 +72,7 @@ if (embedded) {
       const blob = await response.blob();
       if (id === request) openHxm(new File([blob],'honeybee.hxm'));
     } catch {
-      if (id === request) notice('Could not load the example. Please try again.');
+      if (id === request) notice('Could not load honeybee.hxm. Open a local .hxm file instead.');
     }
   };
 }

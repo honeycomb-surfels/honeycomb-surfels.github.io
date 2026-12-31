@@ -15,7 +15,7 @@ function toggle(active) {
 export function clearComparison() {
   state = metrics = center = null;
   $('comparisonBody').hidden = true;
-  $('compareStatus').textContent = 'Waiting for the final fit…';
+  $('compareStatus').textContent = 'Ready after fitting completes.';
   $('jpegSize').textContent = '—';
   toggle(true);
 }
@@ -33,7 +33,7 @@ export function startComparison(worker, file, meta, bytes) {
 function analyze(value) {
   sequence++;
   toggle(true);
-  $('compareStatus').textContent = value ? 'Encoding JPEG…' : 'Looking for a similar JPEG file size…';
+  $('compareStatus').textContent = value ? 'Encoding JPEG…' : 'Matching .hxm file size…';
   state.worker.postMessage({type:'jpeg', quality:value});
 }
 
@@ -69,10 +69,11 @@ function showMetrics(data) {
   metrics = data;
   const {bytes,width,height,resized,file} = state;
   const diff = (data.blob.size-bytes)/bytes*100;
-  const relative = diff === 0 ? 'the same size as' :
-    (Math.abs(diff) < 0.05 ? '<0.1' : Math.abs(diff).toFixed(1))+'% '+(diff < 0 ? 'smaller' : 'larger')+' than';
-  $('compareStatus').textContent = (data.auto ? 'Auto' : 'Manual')+' · '+width+' × '+height+
-    (resized ? ' (resized)' : '')+' · JPEG is '+relative+' the HXM file.';
+  const relative = diff === 0 ? 'same size as .hxm' :
+    (Math.abs(diff) < 0.05 ? '<0.1' : Math.abs(diff).toFixed(1))+'% '+(diff < 0 ? 'smaller' : 'larger')+' than .hxm';
+  const modeLabel = data.auto ? 'Size-matched' : 'JPEG quality '+data.quality;
+  $('compareStatus').textContent = modeLabel+' at '+width+' × '+height+
+    (resized ? ' (resized)' : '')+' — JPEG is '+relative+'.';
   quality.value = data.quality;
   qualityLabel();
   fileSize('jpegSize',data.blob.size);
